@@ -2,6 +2,43 @@
 
 Everything runs on free tiers at pilot scale. Two paths: local development, and the free-tier cloud stack (GitHub Pages + Render + Supabase).
 
+## Current status — suspended (11 December 2026)
+
+The cloud stack is intentionally out of service while active development is paused. Nothing is
+running, and nothing is exposed.
+
+**Why.** From 19 November the Render service began failing at startup with
+`asyncpg.exceptions.InternalServerError: (ENOTFOUND) tenant/user postgres.<ref> not found` — the
+Supabase project behind `DATABASE_URL` was no longer a running tenant, which is what a free-tier
+project does when it is paused for inactivity. The backend's startup guard correctly refused to boot
+rather than run against a missing database, so the API failed **closed** and Render retried in a loop.
+
+**What this means.** The API is not serving requests and the database is paused. That is the safe
+failure mode, not an incident.
+
+### Restoring it when work resumes
+
+1. **Supabase** → open the project → **Restore**. A paused project keeps its data. If the project was
+   deleted, create a new one and continue from step 3.
+2. **Supabase** → Settings → Database → copy the **session pooler** connection string.
+3. **Render** → the `pmas` service → Environment → confirm `DATABASE_URL` (scheme
+   `postgresql+asyncpg://`), `JWT_SECRET`, `ADMIN_PHONE`, `ADMIN_PASSWORD` and `CORS_ORIGINS` are
+   present, and that the project reference in `DATABASE_URL` matches the current project.
+4. **Render** → Manual Deploy → Restart, and watch the logs for `Application startup complete`.
+5. **Verify** `https://pmas-bkwu.onrender.com/api/v1/health`.
+6. **Rotate `JWT_SECRET`** if it has not been rotated since the last live period.
+
+### Suspending it again (in future)
+
+1. **Back up first** — Supabase → Database → Backups, or `pg_dump` the session-pooler URI.
+2. **Render** → service → **Suspend**. This keeps the service and its environment variables, and stops
+   the retry loop and the failure emails.
+3. **Supabase** → project → **Pause**. Pause, do not delete — deletion destroys the data.
+
+**Free-tier caveat.** Supabase pauses idle projects and Render spins free services down. If PMAS is to
+stay live between work sessions, it needs a weekly health ping and a backup routine; otherwise this
+recurs on its own.
+
 ## Local development
 
 **Patient app** (static — any static file server works):
@@ -44,7 +81,7 @@ psql "$DATABASE_URL" -f backend/migrations/001_initial_schema.sql
 
 ## Cloud deployment (free tier)
 
-### Live deployment (verified 27 Sep 2026)
+### Live deployment (verified 27 Sep 2026 — suspended 11 Dec 2026)
 
 | Component | URL | Host |
 |---|---|---|
