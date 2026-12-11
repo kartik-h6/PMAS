@@ -16,10 +16,24 @@ rather than run against a missing database, so the API failed **closed** and Ren
 **What this means.** The API is not serving requests and the database is paused. That is the safe
 failure mode, not an incident.
 
+### State as of 11 December 2026
+
+| Component | State | Notes |
+|---|---|---|
+| Supabase database | **Paused** | Data, backups and storage objects retained |
+| Database + storage backups | **Downloaded** | Taken before pausing |
+| Render service | **Suspended** | Service and environment variables retained |
+| GitHub Pages site | **Live** | Static; the offline-first demo still works, cloud sign-in does not |
+
+> **Hard deadline — 21 November 2027.** The Supabase project can be resumed from the dashboard until
+> that date. After it, the project is **no longer resumable**; the data remains downloadable but the
+> running project cannot be restored. Set a calendar reminder well before it — this is the one date in
+> this document that causes permanent loss if it is missed.
+
 ### Restoring it when work resumes
 
-1. **Supabase** → open the project → **Restore**. A paused project keeps its data. If the project was
-   deleted, create a new one and continue from step 3.
+1. **Supabase** → open the project → **Restore**. A paused project keeps its data, and can be resumed
+   until 21 November 2027. If the project was deleted, create a new one and continue from step 3.
 2. **Supabase** → Settings → Database → copy the **session pooler** connection string.
 3. **Render** → the `pmas` service → Environment → confirm `DATABASE_URL` (scheme
    `postgresql+asyncpg://`), `JWT_SECRET`, `ADMIN_PHONE`, `ADMIN_PASSWORD` and `CORS_ORIGINS` are
